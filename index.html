@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Pendientes - Grupo WhatsApp</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f0f2f5;
+            padding: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+            color: #333;
+        }
+        
+        .container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #25D366;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        
+        .input-section {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        
+        #nuevaTarea {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px 0 0 5px;
+            font-size: 16px;
+        }
+        
+        #agregarBtn {
+            background-color: #25D366;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 0 5px 5px 0;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        #agregarBtn:hover {
+            background-color: #128C7E;
+        }
+        
+        .filtros {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        
+        .filtro-btn {
+            background-color: #f0f2f5;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .filtro-btn.active {
+            background-color: #25D366;
+            color: white;
+        }
+        
+        .lista-tareas {
+            list-style-type: none;
+        }
+        
+        .tarea-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.2s;
+        }
+        
+        .tarea-item:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .tarea-checkbox {
+            margin-right: 12px;
+            transform: scale(1.2);
+        }
+        
+        .tarea-texto {
+            flex: 1;
+            font-size: 16px;
+        }
+        
+        .tarea-texto.completada {
+            text-decoration: line-through;
+            color: #888;
+        }
+        
+        .eliminar-btn {
+            background: none;
+            border: none;
+            color: #ff5c5c;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 5px;
+        }
+        
+        .acciones {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        
+        .accion-btn {
+            background-color: #075E54;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .accion-btn:hover {
+            background-color: #128C7E;
+        }
+        
+        .sin-tareas {
+            text-align: center;
+            color: #888;
+            padding: 20px;
+            font-style: italic;
+        }
+        
+        .compartir-info {
+            background-color: #DCF8C6;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 14px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Lista de Pendientes</h1>
+        
+        <div class="input-section">
+            <input type="text" id="nuevaTarea" placeholder="Agregar nueva tarea...">
+            <button id="agregarBtn">Agregar</button>
+        </div>
+        
+        <div class="filtros">
+            <button class="filtro-btn active" data-filtro="todas">Todas</button>
+            <button class="filtro-btn" data-filtro="pendientes">Pendientes</button>
+            <button class="filtro-btn" data-filtro="completadas">Completadas</button>
+        </div>
+        
+        <ul class="lista-tareas" id="listaTareas">
+            <!-- Las tareas se agregarán aquí dinámicamente -->
+        </ul>
+        
+        <div class="acciones">
+            <button id="marcarTodas" class="accion-btn">Marcar todas</button>
+            <button id="limpiarCompletadas" class="accion-btn">Limpiar completadas</button>
+        </div>
+    </div>
+    
+    <div class="compartir-info">
+        <p>💡 <strong>Para compartir en WhatsApp:</strong> Toma una captura de pantalla de esta lista o copia el texto y compártelo en tu grupo.</p>
+    </div>
+
+    <script>
+        // Elementos del DOM
+        const inputTarea = document.getElementById('nuevaTarea');
+        const agregarBtn = document.getElementById('agregarBtn');
+        const listaTareas = document.getElementById('listaTareas');
+        const filtroBtns = document.querySelectorAll('.filtro-btn');
+        const marcarTodasBtn = document.getElementById('marcarTodas');
+        const limpiarCompletadasBtn = document.getElementById('limpiarCompletadas');
+        
+        // Estado de la aplicación
+        let tareas = JSON.parse(localStorage.getItem('tareas')) || [];
+        let filtroActual = 'todas';
+        
+        // Inicializar la aplicación
+        function inicializar() {
+            renderizarTareas();
+            configurarEventListeners();
+        }
+        
+        // Configurar event listeners
+        function configurarEventListeners() {
+            agregarBtn.addEventListener('click', agregarTarea);
+            inputTarea.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    agregarTarea();
+                }
+            });
+            
+            filtroBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Remover clase active de todos los botones
+                    filtroBtns.forEach(b => b.classList.remove('active'));
+                    // Agregar clase active al botón clickeado
+                    this.classList.add('active');
+                    // Actualizar filtro
+                    filtroActual = this.getAttribute('data-filtro');
+                    renderizarTareas();
+                });
+            });
+            
+            marcarTodasBtn.addEventListener('click', marcarTodas);
+            limpiarCompletadasBtn.addEventListener('click', limpiarCompletadas);
+        }
+        
+        // Agregar nueva tarea
+        function agregarTarea() {
+            const texto = inputTarea.value.trim();
+            if (texto === '') return;
+            
+            const nuevaTarea = {
+                id: Date.now(),
+                texto: texto,
+                completada: false
+            };
+            
+            tareas.push(nuevaTarea);
+            guardarTareas();
+            renderizarTareas();
+            inputTarea.value = '';
+            inputTarea.focus();
+        }
+        
+        // Renderizar lista de tareas según el filtro
+        function renderizarTareas() {
+            // Filtrar tareas según el filtro actual
+            let tareasFiltradas = tareas;
+            if (filtroActual === 'pendientes') {
+                tareasFiltradas = tareas.filter(t => !t.completada);
+            } else if (filtroActual === 'completadas') {
+                tareasFiltradas = tareas.filter(t => t.completada);
+            }
+            
+            // Limpiar lista
+            listaTareas.innerHTML = '';
+            
+            // Mostrar mensaje si no hay tareas
+            if (tareasFiltradas.length === 0) {
+                const mensaje = document.createElement('li');
+                mensaje.className = 'sin-tareas';
+                mensaje.textContent = filtroActual === 'todas' 
+                    ? 'No hay tareas pendientes. ¡Agrega una nueva!' 
+                    : `No hay tareas ${filtroActual}.`;
+                listaTareas.appendChild(mensaje);
+                return;
+            }
+            
+            // Crear elementos de tarea
+            tareasFiltradas.forEach(tarea => {
+                const li = document.createElement('li');
+                li.className = 'tarea-item';
+                li.innerHTML = `
+                    <input type="checkbox" class="tarea-checkbox" ${tarea.completada ? 'checked' : ''} data-id="${tarea.id}">
+                    <span class="tarea-texto ${tarea.completada ? 'completada' : ''}">${tarea.texto}</span>
+                    <button class="eliminar-btn" data-id="${tarea.id}">×</button>
+                `;
+                listaTareas.appendChild(li);
+            });
+            
+            // Agregar event listeners a los checkboxes y botones de eliminar
+            document.querySelectorAll('.tarea-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', toggleTarea);
+            });
+            
+            document.querySelectorAll('.eliminar-btn').forEach(btn => {
+                btn.addEventListener('click', eliminarTarea);
+            });
+        }
+        
+        // Alternar estado de completado de una tarea
+        function toggleTarea(e) {
+            const id = parseInt(e.target.getAttribute('data-id'));
+            tareas = tareas.map(t => {
+                if (t.id === id) {
+                    return { ...t, completada: !t.completada };
+                }
+                return t;
+            });
+            guardarTareas();
+            renderizarTareas();
+        }
+        
+        // Eliminar una tarea
+        function eliminarTarea(e) {
+            const id = parseInt(e.target.getAttribute('data-id'));
+            tareas = tareas.filter(t => t.id !== id);
+            guardarTareas();
+            renderizarTareas();
+        }
+        
+        // Marcar todas las tareas como completadas
+        function marcarTodas() {
+            const todasCompletadas = tareas.every(t => t.completada);
+            tareas = tareas.map(t => ({ ...t, completada: !todasCompletadas }));
+            guardarTareas();
+            renderizarTareas();
+        }
+        
+        // Limpiar tareas completadas
+        function limpiarCompletadas() {
+            tareas = tareas.filter(t => !t.completada);
+            guardarTareas();
+            renderizarTareas();
+        }
+        
+        // Guardar tareas en localStorage
+        function guardarTareas() {
+            localStorage.setItem('tareas', JSON.stringify(tareas));
+        }
+        
+        // Inicializar la aplicación cuando se carga la página
+        document.addEventListener('DOMContentLoaded', inicializar);
+    </script>
+</body>
+</html>
